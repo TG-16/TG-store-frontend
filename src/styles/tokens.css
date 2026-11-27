@@ -1,0 +1,122 @@
+/* TGstore Warm Editorial Design Tokens (Light & Dark Modes) */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg-canvas: #faf8f5;
+  --bg-surface: #ffffff;
+  --bg-surface-low: #f4efe8;
+  --bg-surface-mid: #efe9df;
+  --bg-surface-high: #e6dfd4;
+  --bg-header: rgba(250, 248, 245, 0.88);
+  --bg-inverse: #23262d;
+  --text-inverse: #faf8f5;
+
+  /* Text */
+  --text-primary: #1f2329;
+  --text-secondary: #554240;
+  --text-muted: #7b6a67;
+
+  /* Brand Accents */
+  --primary: #99453a;
+  --primary-cta: #d9776a;
+  --primary-cta-hover: #c56255;
+  --on-primary: #ffffff;
+  --primary-soft: #ffdad5;
+  --on-primary-soft: #4e0f0a;
+
+  --secondary: #526259;
+  --secondary-soft: #d5e7db;
+  --on-secondary-soft: #22352b;
+
+  --tertiary: #675d4e;
+  --tertiary-soft: #efe0ce;
+  --on-tertiary-soft: #322a1e;
+
+  /* Semantic */
+  --error: #ba1a1a;
+  --error-soft: #ffdad6;
+  --on-error-soft: #8c1111;
+  --warning-soft: #f7ead7;
+  --on-warning-soft: #64471b;
+
+  /* Borders & Shadows */
+  --border-hairline: #ebe3d7;
+  --border-strong: #d8cab8;
+  --focus-ring: rgba(217, 119, 106, 0.22);
+
+  --shadow-sm: 0 2px 6px rgba(45, 49, 66, 0.05), 0 1px 2px rgba(45, 49, 66, 0.03);
+  --shadow-md: 0 8px 20px rgba(45, 49, 66, 0.08), 0 2px 6px rgba(45, 49, 66, 0.04);
+  --shadow-lg: 0 14px 32px rgba(35, 38, 45, 0.14);
+  --shadow-nav: 0 -4px 18px rgba(35, 38, 45, 0.06);
+
+  /* Typography */
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-full: 9999px;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-canvas: #151311;
+  --bg-surface: #211d1a;
+  --bg-surface-low: #1b1815;
+  --bg-surface-mid: #2a2420;
+  --bg-surface-high: #352e29;
+  --bg-header: rgba(21, 19, 17, 0.88);
+  --bg-inverse: #f4efea;
+  --text-inverse: #191614;
+
+  --text-primary: #f4efea;
+  --text-secondary: #d4c6ba;
+  --text-muted: #a39386;
+
+  --primary: #e4887a;
+  --primary-cta: #d9776a;
+  --primary-cta-hover: #e5887b;
+  --on-primary: #1a0c0a;
+  --primary-soft: #4a221d;
+  --on-primary-soft: #ffd6d0;
+
+  --secondary: #8fb09d;
+  --secondary-soft: #223229;
+  --on-secondary-soft: #cbe2d3;
+
+  --tertiary: #d4c3ad;
+  --tertiary-soft: #332a20;
+  --on-tertiary-soft: #efe0ce;
+
+  --error: #ffb4ab;
+  --error-soft: #4d1917;
+  --on-error-soft: #ffdad6;
+  --warning-soft: #3b2d18;
+  --on-warning-soft: #f5dbb3;
+
+  --border-hairline: #312b25;
+  --border-strong: #463d35;
+  --focus-ring: rgba(228, 136, 122, 0.28);
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 10px 24px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 18px 36px rgba(0, 0, 0, 0.48);
+  --shadow-nav: 0 -4px 20px rgba(0, 0, 0, 0.42);
+}
