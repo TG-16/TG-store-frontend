@@ -28,7 +28,7 @@ export const storeConfig = {
     ctaLabel: "View Valentine's Specials",
     targetCategory: 'valentines',
     // Optional ISO deadline (e.g. '2026-12-20T18:00:00+03:00'); rolls forward by daysAheadFallback when past, or uses daysAheadFallback when empty
-    targetDate: '',
+    targetDate: '2026-12-22T18:00:00+03:00',
     daysAheadFallback: 4
   }
 };
