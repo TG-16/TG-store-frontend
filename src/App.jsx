@@ -28,6 +28,7 @@ import AdminOrders from './pages/admin/AdminOrders';
 import AdminProductForm from './pages/admin/AdminProductForm';
 import AdminProducts from './pages/admin/AdminProducts';
 import AdminPromos from './pages/admin/AdminPromos';
+import AdminSetup from './pages/admin/AdminSetup';
 
 export default function App() {
   return (
@@ -83,6 +84,7 @@ export default function App() {
 
                 {/* Admin Auth */}
                 <Route path="/admin/login" element={<AdminLogin />} />
+                <Route path="/admin/setup" element={<AdminSetup />} />
 
                 {/* Protected Admin Panel */}
                 <Route

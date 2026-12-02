@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import BrandLogo from '../../components/BrandLogo';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { getApiError } from '../../services/api';
+import api, { getApiError } from '../../services/api';
 
 export default function AdminLogin() {
   const { adminLogin } = useAuth();
@@ -16,6 +16,23 @@ export default function AdminLogin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [needsSetup, setNeedsSetup] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api.get('/auth/admin/setup-status')
+      .then(({ data }) => {
+        if (active && data?.needsSetup) {
+          setNeedsSetup(true);
+        }
+      })
+      .catch(() => {
+        // Non-blocking check
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -52,6 +69,15 @@ export default function AdminLogin() {
           Sign in with your administrator credentials to manage orders, products, and promo codes.
         </p>
 
+        {needsSetup && (
+          <div className="alert alert-info" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+            <span>No administrator account exists on this server yet.</span>
+            <Link to="/admin/setup" style={{ fontWeight: 700, textDecoration: 'underline', color: 'inherit' }}>
+              Complete First-Time Admin Setup →
+            </Link>
+          </div>
+        )}
+
         {error && <div className="alert alert-error">{error}</div>}
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
@@ -85,10 +111,6 @@ export default function AdminLogin() {
             {submitting ? 'Verifying...' : 'Sign In to Admin Panel'}
           </button>
         </form>
-
-        <div className="kraft-card" style={{ padding: '0.75rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-          <strong>Default Dev Admin:</strong> <code>+251911000000</code> / <code>Admin@PaperCraft2026</code>
-        </div>
       </div>
     </div>
   );
