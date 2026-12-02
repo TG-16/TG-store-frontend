@@ -27,7 +27,8 @@ export const storeConfig = {
     subtitle: 'Dorm pre-orders close 24 hours prior to our campus holiday delivery run.',
     ctaLabel: "View Valentine's Specials",
     targetCategory: 'valentines',
-    // Set target ISO date for countdown; automatically rolls forward if in the past
+    // Optional ISO deadline (e.g. '2026-12-20T18:00:00+03:00'); rolls forward by daysAheadFallback when past, or uses daysAheadFallback when empty
+    targetDate: '',
     daysAheadFallback: 4
   }
 };
@@ -44,6 +45,22 @@ export function resolveImageUrl(path) {
     return path;
   }
   return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+export function resolveCountdownTarget(targetDate, daysFallback, now = Date.now()) {
+  const safeDays = Math.max(0, Number(daysFallback) || 0);
+  const cycleMs = Math.max(1, safeDays) * 86400000;
+
+  if (targetDate) {
+    const parsed = Date.parse(targetDate);
+    if (!Number.isNaN(parsed)) {
+      if (parsed > now) return parsed;
+      const steps = Math.floor((now - parsed) / cycleMs) + 1;
+      return parsed + steps * cycleMs;
+    }
+  }
+
+  return now + safeDays * 86400000;
 }
 
 export function isVideoMedia(media) {

@@ -1,21 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
-import { resolveImageUrl, storeConfig } from '../config/storeConfig';
+import { resolveCountdownTarget, resolveImageUrl, storeConfig } from '../config/storeConfig';
 import api from '../services/api';
 
-function useCountdown(daysFallback) {
-  const [targetTime] = useState(() => Date.now() + daysFallback * 86400000 + 16 * 3600000 + 42 * 60000);
-  const [remaining, setRemaining] = useState(targetTime - Date.now());
+function useCountdown(targetDate, daysFallback) {
+  const hasValidTargetDate = Boolean(targetDate && !Number.isNaN(Date.parse(targetDate)));
+  const [fallbackTarget] = useState(() =>
+    resolveCountdownTarget(null, daysFallback, Date.now())
+  );
+
+  const computeRemaining = useCallback(() => {
+    const now = Date.now();
+    const targetTime = hasValidTargetDate
+      ? resolveCountdownTarget(targetDate, daysFallback, now)
+      : fallbackTarget;
+    return Math.max(0, targetTime - now);
+  }, [hasValidTargetDate, targetDate, daysFallback, fallbackTarget]);
+
+  const [remaining, setRemaining] = useState(computeRemaining);
 
   useEffect(() => {
-    const id = setInterval(() => {
-      setRemaining(Math.max(0, targetTime - Date.now()));
-    }, 60000);
+    const tick = () => setRemaining(computeRemaining());
+    tick();
+    const id = setInterval(tick, 15000);
     return () => clearInterval(id);
-  }, [targetTime]);
+  }, [computeRemaining]);
 
-  const totalMins = Math.floor(remaining / 60000);
+  const totalMins = Math.ceil(remaining / 60000);
   const days = Math.floor(totalMins / (60 * 24));
   const hours = Math.floor((totalMins % (60 * 24)) / 60);
   const mins = totalMins % 60;
@@ -32,7 +44,10 @@ export default function Home() {
   const [selectedCat, setSelectedCat] = useState('all');
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
-  const countdown = useCountdown(storeConfig.occasionBanner.daysAheadFallback);
+  const countdown = useCountdown(
+    storeConfig.occasionBanner.targetDate,
+    storeConfig.occasionBanner.daysAheadFallback
+  );
 
   useEffect(() => {
     Promise.all([api.get('/categories'), api.get('/products')])
