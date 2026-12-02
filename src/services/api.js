@@ -17,8 +17,14 @@ api.interceptors.request.use((config) => {
 });
 
 export function getApiError(err, fallback = 'Something went wrong. Please try again.') {
-  if (err?.response?.data?.error) return err.response.data.error;
-  if (err?.message) return err.message;
+  const serverErr = err?.response?.data?.error;
+  if (typeof serverErr === 'string' && serverErr.trim()) return serverErr;
+  if (serverErr && typeof serverErr === 'object' && typeof serverErr.message === 'string') {
+    return serverErr.message;
+  }
+  const dataMsg = err?.response?.data?.message;
+  if (typeof dataMsg === 'string' && dataMsg.trim()) return dataMsg;
+  if (typeof err?.message === 'string' && err.message.trim()) return err.message;
   return fallback;
 }
 

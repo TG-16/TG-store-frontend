@@ -32,7 +32,11 @@ export const storeConfig = {
   }
 };
 
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const rawApiBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+export const API_BASE_URL =
+  rawApiBase && !/^https?:\/\//i.test(rawApiBase) && !rawApiBase.startsWith('/')
+    ? `https://${rawApiBase}`
+    : rawApiBase;
 
 export function resolveImageUrl(path) {
   if (!path) return '/uploads/seed/rose-bouquet.jpg';
