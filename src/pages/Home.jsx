@@ -4,19 +4,19 @@ import ProductCard from '../components/ProductCard';
 import { resolveCountdownTarget, resolveImageUrl, storeConfig } from '../config/storeConfig';
 import api from '../services/api';
 
-function useCountdown(targetDate, daysFallback) {
+function useCountdown(targetDate, daysFallback, autoRepeat = false) {
   const hasValidTargetDate = Boolean(targetDate && !Number.isNaN(Date.parse(targetDate)));
   const [fallbackTarget] = useState(() =>
-    resolveCountdownTarget(null, daysFallback, Date.now())
+    resolveCountdownTarget(null, daysFallback, Date.now(), autoRepeat)
   );
 
   const computeRemaining = useCallback(() => {
     const now = Date.now();
     const targetTime = hasValidTargetDate
-      ? resolveCountdownTarget(targetDate, daysFallback, now)
+      ? resolveCountdownTarget(targetDate, daysFallback, now, autoRepeat)
       : fallbackTarget;
     return Math.max(0, targetTime - now);
-  }, [hasValidTargetDate, targetDate, daysFallback, fallbackTarget]);
+  }, [hasValidTargetDate, targetDate, daysFallback, autoRepeat, fallbackTarget]);
 
   const [remaining, setRemaining] = useState(computeRemaining);
 
@@ -34,7 +34,8 @@ function useCountdown(targetDate, daysFallback) {
   return {
     days: String(days).padStart(2, '0'),
     hours: String(hours).padStart(2, '0'),
-    mins: String(mins).padStart(2, '0')
+    mins: String(mins).padStart(2, '0'),
+    isExpired: remaining === 0
   };
 }
 
@@ -46,7 +47,8 @@ export default function Home() {
   const navigate = useNavigate();
   const countdown = useCountdown(
     storeConfig.occasionBanner.targetDate,
-    storeConfig.occasionBanner.daysAheadFallback
+    storeConfig.occasionBanner.daysAheadFallback,
+    storeConfig.occasionBanner.autoRepeat
   );
 
   useEffect(() => {
@@ -160,49 +162,51 @@ export default function Home() {
       </section>
 
       {/* Special Occasions Banner */}
-      <section className="occasion-banner">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span className="label-caps" style={{ color: 'var(--primary)' }}>
-            {storeConfig.occasionBanner.badge}
-          </span>
-          <span className="material-symbols-outlined material-filled" style={{ color: 'var(--primary)' }}>
-            favorite
-          </span>
-        </div>
-
-        <div>
-          <h2 className="heading-md">{storeConfig.occasionBanner.title}</h2>
-          <p style={{ margin: '0.3rem 0 0', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-            {storeConfig.occasionBanner.subtitle}
-          </p>
-        </div>
-
-        <div className="countdown-grid" aria-label="Next holiday batch countdown">
-          <div className="countdown-cell">
-            <span className="countdown-val">{countdown.days}</span>
-            <span className="countdown-lbl">Days</span>
+      {!(storeConfig.occasionBanner.hideWhenExpired && countdown.isExpired) && (
+        <section className="occasion-banner">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span className="label-caps" style={{ color: 'var(--primary)' }}>
+              {storeConfig.occasionBanner.badge}
+            </span>
+            <span className="material-symbols-outlined material-filled" style={{ color: 'var(--primary)' }}>
+              favorite
+            </span>
           </div>
-          <div className="countdown-cell">
-            <span className="countdown-val">{countdown.hours}</span>
-            <span className="countdown-lbl">Hours</span>
-          </div>
-          <div className="countdown-cell">
-            <span className="countdown-val">{countdown.mins}</span>
-            <span className="countdown-lbl">Mins</span>
-          </div>
-        </div>
 
-        <div>
-          <button
-            type="button"
-            className="btn btn-sage"
-            onClick={() => navigate(`/products?category=${storeConfig.occasionBanner.targetCategory}`)}
-          >
-            <span>{storeConfig.occasionBanner.ctaLabel}</span>
-            <span className="material-symbols-outlined" style={{ fontSize: 18 }}>celebration</span>
-          </button>
-        </div>
-      </section>
+          <div>
+            <h2 className="heading-md">{storeConfig.occasionBanner.title}</h2>
+            <p style={{ margin: '0.3rem 0 0', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
+              {storeConfig.occasionBanner.subtitle}
+            </p>
+          </div>
+
+          <div className="countdown-grid" aria-label="Next holiday batch countdown">
+            <div className="countdown-cell">
+              <span className="countdown-val">{countdown.days}</span>
+              <span className="countdown-lbl">Days</span>
+            </div>
+            <div className="countdown-cell">
+              <span className="countdown-val">{countdown.hours}</span>
+              <span className="countdown-lbl">Hours</span>
+            </div>
+            <div className="countdown-cell">
+              <span className="countdown-val">{countdown.mins}</span>
+              <span className="countdown-lbl">Mins</span>
+            </div>
+          </div>
+
+          <div>
+            <button
+              type="button"
+              className="btn btn-sage"
+              onClick={() => navigate(`/products?category=${storeConfig.occasionBanner.targetCategory}`)}
+            >
+              <span>{storeConfig.occasionBanner.ctaLabel}</span>
+              <span className="material-symbols-outlined" style={{ fontSize: 18 }}>celebration</span>
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Direct Campus Contact Card */}
       <section className="contact-box">

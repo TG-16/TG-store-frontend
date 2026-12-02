@@ -27,9 +27,13 @@ export const storeConfig = {
     subtitle: 'Dorm pre-orders close 24 hours prior to our campus holiday delivery run.',
     ctaLabel: "View Valentine's Specials",
     targetCategory: 'valentines',
-    // Optional ISO deadline (e.g. '2026-12-20T18:00:00+03:00'); rolls forward by daysAheadFallback when past, or uses daysAheadFallback when empty
+    // Optional ISO deadline (e.g. '2026-12-20T18:00:00+03:00'); empty uses daysAheadFallback
     targetDate: '2026-12-04T18:00:00+03:00',
-    daysAheadFallback: 4
+    daysAheadFallback: 2,
+    // true = roll forward in daysAheadFallback-day cycles after expiry; false = stop at 00:00:00
+    autoRepeat: false,
+    // true = hide the occasion banner once countdown reaches 0; false = keep it visible at 00:00:00
+    hideWhenExpired: false
   }
 };
 
@@ -47,14 +51,19 @@ export function resolveImageUrl(path) {
   return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
-export function resolveCountdownTarget(targetDate, daysFallback, now = Date.now()) {
+export function resolveCountdownTarget(
+  targetDate,
+  daysFallback,
+  now = Date.now(),
+  autoRepeat = false
+) {
   const safeDays = Math.max(0, Number(daysFallback) || 0);
   const cycleMs = Math.max(1, safeDays) * 86400000;
 
   if (targetDate) {
     const parsed = Date.parse(targetDate);
     if (!Number.isNaN(parsed)) {
-      if (parsed > now) return parsed;
+      if (parsed > now || !autoRepeat) return parsed;
       const steps = Math.floor((now - parsed) / cycleMs) + 1;
       return parsed + steps * cycleMs;
     }
