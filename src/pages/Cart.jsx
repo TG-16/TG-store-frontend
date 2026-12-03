@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { resolveImageUrl } from '../config/storeConfig';
 import { useAuth } from '../context/AuthContext';
@@ -17,6 +17,25 @@ export default function Cart() {
   const [appliedPromo, setAppliedPromo] = useState(null);
   const [promoError, setPromoError] = useState('');
   const [validatingPromo, setValidatingPromo] = useState(false);
+  const [eligiblePromos, setEligiblePromos] = useState([]);
+
+  useEffect(() => {
+    if (!user) {
+      setEligiblePromos([]);
+      return;
+    }
+    let active = true;
+    api.get('/promo/eligible')
+      .then(({ data }) => {
+        if (active) setEligiblePromos(data.promos || []);
+      })
+      .catch(() => {
+        if (active) setEligiblePromos([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   if (!user) {
     return (
@@ -60,20 +79,23 @@ export default function Cart() {
     );
   }
 
-  const handleApplyPromo = async (e) => {
-    e.preventDefault();
+  const applyPromoCode = async (rawCode) => {
+    const cleanCode = String(rawCode || '').trim().toUpperCase();
     setPromoError('');
-    if (!promoInput.trim()) return;
+    if (!cleanCode) return;
     setValidatingPromo(true);
     try {
       const { data } = await api.post('/promo/validate', {
-        code: promoInput.trim(),
+        code: cleanCode,
         subtotal
       });
+      setPromoInput(data.promo.code);
       setAppliedPromo({
         code: data.promo.code,
         discount_type: data.promo.discount_type,
         discount_value: data.promo.discount_value,
+        max_discount_amount: data.promo.max_discount_amount ?? null,
+        min_order_amount: data.promo.min_order_amount || 0,
         discount_amount: data.discount_amount
       });
       showToast(`Promo ${data.promo.code} applied!`);
@@ -85,12 +107,27 @@ export default function Cart() {
     }
   };
 
+  const handleApplyPromo = (e) => {
+    e.preventDefault();
+    applyPromoCode(promoInput);
+  };
+
   // Recompute discount dynamically if cart subtotal changes
   let discountAmount = 0;
+  let minOrderShortfall = 0;
   if (appliedPromo) {
-    discountAmount = appliedPromo.discount_type === 'percentage'
-      ? Math.min(subtotal, Number(((subtotal * appliedPromo.discount_value) / 100).toFixed(2)))
-      : Math.min(subtotal, Number(appliedPromo.discount_value));
+    const minReq = Number(appliedPromo.min_order_amount || 0);
+    if (subtotal < minReq) {
+      minOrderShortfall = minReq;
+    } else {
+      discountAmount = appliedPromo.discount_type === 'percentage'
+        ? Number(((subtotal * appliedPromo.discount_value) / 100).toFixed(2))
+        : Number(appliedPromo.discount_value);
+      if (appliedPromo.max_discount_amount !== null && appliedPromo.max_discount_amount !== undefined) {
+        discountAmount = Math.min(discountAmount, Number(appliedPromo.max_discount_amount));
+      }
+      discountAmount = Math.min(subtotal, Math.max(0, discountAmount));
+    }
   }
   const totalPayable = Math.max(0, Number((subtotal - discountAmount).toFixed(2)));
 
@@ -175,6 +212,35 @@ export default function Cart() {
         <div className="kraft-card" style={{ padding: '1.15rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <h2 className="heading-sm">Order Summary</h2>
 
+          {eligiblePromos.length > 0 && !appliedPromo && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+              {eligiblePromos.map((ep) => (
+                <div
+                  key={ep.id}
+                  className="alert alert-info"
+                  style={{ justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}
+                >
+                  <span style={{ fontSize: '0.82rem' }}>
+                    <strong>First-Order Gift:</strong>{' '}
+                    {ep.discount_type === 'percentage'
+                      ? `${ep.discount_value}% off`
+                      : `${formatCurrency(ep.discount_value)} off`}
+                    {ep.max_discount_amount ? ` (up to ${formatCurrency(ep.max_discount_amount)})` : ''}
+                    {' '}with <strong>{ep.code}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-sage btn-sm"
+                    disabled={validatingPromo}
+                    onClick={() => applyPromoCode(ep.code)}
+                  >
+                    Apply
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
           <form onSubmit={handleApplyPromo} style={{ display: 'flex', gap: '0.5rem' }}>
             <input
               type="text"
@@ -191,7 +257,25 @@ export default function Cart() {
 
           {promoError && <div className="alert alert-error">{promoError}</div>}
 
-          {appliedPromo && (
+          {appliedPromo && minOrderShortfall > 0 && (
+            <div className="alert alert-error" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>
+                Add more items to reach the {formatCurrency(minOrderShortfall)} minimum for <strong>{appliedPromo.code}</strong>.
+              </span>
+              <button
+                type="button"
+                aria-label="Remove promo"
+                onClick={() => {
+                  setAppliedPromo(null);
+                  setPromoInput('');
+                }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: 18 }}>close</span>
+              </button>
+            </div>
+          )}
+
+          {appliedPromo && minOrderShortfall === 0 && (
             <div className="alert alert-success" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <span>
                 <strong>{appliedPromo.code}</strong> applied (-{formatCurrency(discountAmount)})
@@ -235,7 +319,7 @@ export default function Cart() {
             className="btn btn-primary btn-block"
             onClick={() =>
               navigate('/checkout', {
-                state: { promoCode: appliedPromo?.code || '' }
+                state: { promoCode: appliedPromo && minOrderShortfall === 0 ? appliedPromo.code : '' }
               })
             }
           >

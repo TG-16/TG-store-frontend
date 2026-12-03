@@ -8,8 +8,11 @@ const EMPTY_FORM = {
   code: '',
   discount_type: 'fixed',
   discount_value: '',
+  max_discount_amount: '',
   min_order_amount: '0',
   max_uses: '',
+  max_uses_per_user: '',
+  first_order_only: false,
   expiry_date: '',
   is_active: true
 };
@@ -52,8 +55,15 @@ export default function AdminPromos() {
       code: promo.code,
       discount_type: promo.discount_type,
       discount_value: String(promo.discount_value),
+      max_discount_amount: promo.max_discount_amount !== null && promo.max_discount_amount !== undefined
+        ? String(promo.max_discount_amount)
+        : '',
       min_order_amount: String(promo.min_order_amount || 0),
-      max_uses: promo.max_uses !== null ? String(promo.max_uses) : '',
+      max_uses: promo.max_uses !== null && promo.max_uses !== undefined ? String(promo.max_uses) : '',
+      max_uses_per_user: promo.max_uses_per_user !== null && promo.max_uses_per_user !== undefined
+        ? String(promo.max_uses_per_user)
+        : '',
+      first_order_only: Boolean(promo.first_order_only),
       expiry_date: promo.expiry_date ? promo.expiry_date.slice(0, 10) : '',
       is_active: promo.is_active
     });
@@ -68,8 +78,11 @@ export default function AdminPromos() {
         code: form.code.trim().toUpperCase(),
         discount_type: form.discount_type,
         discount_value: Number(form.discount_value),
+        max_discount_amount: form.max_discount_amount ? Number(form.max_discount_amount) : null,
         min_order_amount: Number(form.min_order_amount || 0),
         max_uses: form.max_uses ? Number(form.max_uses) : null,
+        max_uses_per_user: form.max_uses_per_user ? Number(form.max_uses_per_user) : null,
+        first_order_only: Boolean(form.first_order_only),
         expiry_date: form.expiry_date ? `${form.expiry_date} 23:59:59` : null,
         is_active: form.is_active
       };
@@ -158,18 +171,25 @@ export default function AdminPromos() {
               <article key={promo.id} className="surface-card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                       <strong style={{ fontSize: '1.1rem', letterSpacing: '0.05em', fontFamily: 'monospace' }}>
                         {promo.code}
                       </strong>
                       <span className={`badge ${promo.is_active ? 'badge-sage' : 'badge-neutral'}`}>
                         {promo.is_active ? 'Active' : 'Disabled'}
                       </span>
+                      {promo.first_order_only && (
+                        <span className="badge badge-primary">1st Order Only</span>
+                      )}
+                      {promo.max_uses_per_user && (
+                        <span className="badge badge-neutral">Limit {promo.max_uses_per_user} / user</span>
+                      )}
                     </div>
                     <div style={{ color: 'var(--primary)', fontWeight: 600, fontSize: '0.88rem', marginTop: 2 }}>
                       {promo.discount_type === 'percentage'
                         ? `${promo.discount_value}% off whole cart`
                         : `${formatCurrency(promo.discount_value)} fixed discount`}
+                      {promo.max_discount_amount ? ` · Max ${formatCurrency(promo.max_discount_amount)}` : ''}
                       {promo.min_order_amount > 0 ? ` · Min ${formatCurrency(promo.min_order_amount)}` : ''}
                     </div>
                   </div>
@@ -287,7 +307,35 @@ export default function AdminPromos() {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
             <div className="form-field">
-              <label className="form-label" htmlFor="promo-max">Max Uses (Optional)</label>
+              <label className="form-label" htmlFor="promo-cap">Max Discount (ETB, Optional)</label>
+              <input
+                id="promo-cap"
+                type="number"
+                min="1"
+                step="0.5"
+                className="input"
+                placeholder="No cap"
+                value={form.max_discount_amount}
+                onChange={(e) => setForm({ ...form, max_discount_amount: e.target.value })}
+              />
+            </div>
+            <div className="form-field">
+              <label className="form-label" htmlFor="promo-per-user">Uses Per User (Optional)</label>
+              <input
+                id="promo-per-user"
+                type="number"
+                min="1"
+                className="input"
+                placeholder="Unlimited"
+                value={form.max_uses_per_user}
+                onChange={(e) => setForm({ ...form, max_uses_per_user: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <div className="form-field">
+              <label className="form-label" htmlFor="promo-max">Max Total Uses (Optional)</label>
               <input
                 id="promo-max"
                 type="number"
@@ -308,6 +356,29 @@ export default function AdminPromos() {
                 onChange={(e) => setForm({ ...form, expiry_date: e.target.value })}
               />
             </div>
+          </div>
+
+          <div
+            className="kraft-card"
+            style={{ padding: '0.7rem 0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}
+          >
+            <div>
+              <label className="form-label" htmlFor="promo-first-only" style={{ marginBottom: 2, display: 'block' }}>
+                First-Order Only (Welcome Promo)
+              </label>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                Valid only for customers with 0 active/completed orders.
+              </span>
+            </div>
+            <label className="switch">
+              <input
+                id="promo-first-only"
+                type="checkbox"
+                checked={form.first_order_only}
+                onChange={(e) => setForm({ ...form, first_order_only: e.target.checked })}
+              />
+              <span className="switch-track" />
+            </label>
           </div>
 
           <div style={{ display: 'flex', gap: '0.65rem', marginTop: '0.35rem' }}>
